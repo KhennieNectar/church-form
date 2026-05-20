@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>THE SUN CHURCH - Requisition & Retirement System</title>
+  <style>
+    *{ margin:0; padding:0; box-sizing:border-box; font-family:Arial,sans-serif; }
+    body{ background:#f3f3f3; padding:20px; color:#111; }
+    .container{ display:grid; grid-template-columns:420px 1fr; gap:20px; }
+    .form-panel, .preview-panel{ background:#fff; border-radius:12px; padding:20px; box-shadow:0 2px 10px rgba(0,0,0,0.08); }
+    .form-panel{ max-height:95vh; overflow-y:auto; }
+    h2{ margin-bottom:15px; border-bottom:2px solid #000; padding-bottom:8px; margin-top:20px; }
+    h2:first-of-type{ margin-top:0; }
+    .form-group{ margin-bottom:15px; }
+    label{ display:block; margin-bottom:5px; font-weight:bold; font-size:14px; }
+    input, textarea, select{ width:100%; padding:10px; border:1px solid #ccc; border-radius:6px; font-size:14px; }
+    input[readonly]{ background:#f5f5f5; color:#555; cursor:not-allowed; font-weight:bold; }
+    textarea{ resize:vertical; }
+    button{ border:none; padding:12px 16px; border-radius:6px; cursor:pointer; font-size:14px; transition:0.3s; }
+    button:hover{ opacity:0.9; }
+    .btn-black{ background:#000; color:#fff; }
+    .btn-green{ background:#006400; color:#fff; }
+    .btn-gray{ background:#444; color:#fff; }
+    .btn-gray:disabled{ background:#bbb; color:#fff; cursor:not-allowed; opacity:0.6; }
+    .btn-red{ background:#c00000; color:#fff; width:35px; height:35px; padding:0; }
+    .btn-group{ display:flex; gap:10px; margin-top:20px; }
+    .submit-btn{ flex:1; }
+    .print-btn{ flex:1; }
+    .item-table, .preview-table{ width:100%; border-collapse:collapse; margin-top:15px; }
+    .item-table th, .item-table td, .preview-table th, .preview-table td{ border:1px solid #ccc; padding:8px; font-size:13px; }
+    .preview-table th{ background:#000; color:white; }
+    .preview-header{ display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #eaeaea; padding-bottom:15px; margin-bottom:20px; }
+    .logo-area{ display:flex; align-items:center; gap:15px; }
+    .church-logo{ width:80px; height:80px; object-fit:contain; }
+    .company-name{ font-size:28px; font-weight:bold; }
+    .tagline{ font-style:italic; color:#666; }
+    .doc-title h1{ font-size:22px; text-align:right; }
+    .ref-badge{ display:inline-block; background:#000; color:#fff; padding:4px 12px; border-radius:4px; font-size:13px; font-weight:bold; letter-spacing:0.06em; margin-top:4px; }
+    .info-grid{ display:grid; grid-template-columns:1fr 1fr; gap:15px; margin-bottom:20px; }
+    .info-box{ border:1px solid #ddd; border-radius:6px; padding:12px; min-height:65px; }
+    .info-box strong{ display:block; margin-bottom:5px; }
+    .totals-section{ margin-top:20px; font-size:15px; }
+    .totals-section table{ width:100%; max-width:340px; margin-left:auto; border-collapse:collapse; }
+    .totals-section td{ padding:6px 10px; border:1px solid #ddd; }
+    .totals-section .total-row{ font-size:18px; font-weight:bold; background:#f5f5f5; }
+    .totals-section .balance-row{ font-weight:bold; color:#006400; }
+    .totals-section .owed-row{ font-weight:bold; color:#c00000; }
+    .remarks-box{ border:1px solid #ddd; border-radius:6px; padding:12px; margin-top:25px; min-height:80px; }
+    .payment-extra{ margin-top:20px; display:none; gap:30px; flex-wrap:wrap; }
+    .signature-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:30px; margin-top:60px; }
+    .signature-box{ text-align:center; }
+    .signature-img{ max-height:50px; max-width:100%; object-fit:contain; margin-bottom:5px; min-height:50px; }
+    .signature-line{ border-top:1px solid #000; margin-top:5px; padding-top:8px; }
+    .footer-note{ margin-top:40px; font-size:12px; color:#666; border-top:1px solid #eaeaea; padding-top:15px; }
+    .ret-only{ display:none; }
+    .req-only{ display:block; }
+    .receipt-drop-zone{
+      border:2px dashed #ccc; border-radius:8px; padding:18px;
+      text-align:center; cursor:pointer; color:#888; font-size:13px;
+      transition:border-color 0.2s; margin-bottom:10px;
+    }
+    .receipt-drop-zone:hover, .receipt-drop-zone.dragover{ border-color:#000; color:#000; }
+    .receipt-thumbs{ display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+    .receipt-thumb-wrap{ position:relative; width:70px; height:70px; }
+    .receipt-thumb-wrap img{ width:70px; height:70px; object-fit:cover; border-radius:4px; border:1px solid #ccc; }
+    .receipt-thumb-wrap .remove-receipt{
+      position:absolute; top:-6px; right:-6px;
+      background:#c00000; color:#fff; border:none; border-radius:50%;
+      width:18px; height:18px; font-size:11px; cursor:pointer; padding:0;
+      display:flex; align-items:center; justify-content:center; line-height:1;
+    }
+    .receipt-print-grid{ display:flex; flex-wrap:wrap; gap:10px; margin-top:10px; }
+    .receipt-print-grid img{ width:120px; height:120px; object-fit:cover; border:1px solid #ccc; border-radius:4px; }
+    @media print{
+      body{ background:white; }
+      .form-panel, .add-item-btn, .action-column{ display:none; }
+      .container{ display:block; }
+      .preview-panel{ box-shadow:none; border-radius:0; padding:0; }
+    }
+    @media(max-width:900px){
+      .container{ grid-template-columns:1fr; }
+      .signature-grid{ grid-template-columns:1fr; }
+      .info-grid{ grid-template-columns:1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- ===== FORM PANEL ===== -->
+  <div class="form-panel">
+    <h2>Requisition / Retirement Form</h2>
+
+    <div class="form-group">
+      <label>Document Type</label>
+      <select id="docType" onchange="onDocTypeChange()">
+        <option value="REQ">OFFICE REQUISITION FORM</option>
+        <option value="RET">PURCHASE RETIREMENT FORM</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Reference No. <span style="font-size:11px;font-weight:normal;color:#888">(auto-generated)</span></label>
+      <input type="text" id="refNumber" readonly placeholder="Will be assigned on submit">
+    </div>
+
+    <div class="form-group">
+      <label>Date</label>
+      <input type="date" id="date">
+    </div>
+
+    <div class="form-group">
+      <label>Project</label>
+      <input type="text" id="project">
+    </div>
+
+    <div class="form-group">
+      <label>Office</label>
+      <input type="text" id="office">
+    </div>
+
+    <div class="form-group">
+      <label>Department</label>
+      <input type="text" id="department">
+    </div>
+
+    <div class="form-group">
+      <label>Applicant / Receiver Name</label>
+      <input type="text" id="receiverName">
+    </div>
+
+    <div class="form-group">
+      <label>Designation</label>
+      <input type="text" id="designation">
+    </div>
+
+    <!-- RETIREMENT ONLY -->
+    <div class="form-group ret-only" id="purposeGroup">
+      <label>Purpose of Retirement</label>
+      <textarea id="purpose" rows="2" placeholder="What was the advance used for?"></textarea>
+    </div>
+
+    <div class="form-group ret-only" id="linkedReqGroup">
+      <label>Linked Requisition Ref <span style="font-size:11px;font-weight:normal;color:#888">(e.g. TSC-REQ-0001)</span></label>
+      <input type="text" id="linkedReqRef" placeholder="TSC-REQ-0001">
+    </div>
+
+    <div class="form-group ret-only" id="advanceGroup">
+      <label>Advance Received (₦)</label>
+      <input type="number" id="advanceReceived" value="0" min="0" step="0.01">
+    </div>
+
+    <h2>Items / Expenses</h2>
+
+    <table class="item-table" id="inputTable">
+      <thead>
+        <tr>
+          <th>Description</th>
+          <th>Qty</th>
+          <th>Unit Price (₦)</th>
+          <th class="action-column">Del</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><input type="text" class="desc"></td>
+          <td><input type="number" class="qty" value="1"></td>
+          <td><input type="number" class="price" value="0"></td>
+          <td class="action-column"><button class="btn-red" onclick="removeRow(this)">X</button></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <button class="btn-black add-item-btn" onclick="addRow()" style="margin-top:10px;width:100%">+ Add Item</button>
+
+    <!-- RETIREMENT: receipts -->
+    <div class="form-group ret-only" id="receiptsGroup" style="margin-top:15px;">
+      <label>Receipts / Supporting Documents</label>
+      <div class="receipt-drop-zone" id="receiptDropZone" onclick="document.getElementById('receiptFileInput').click()">
+        📎 Click or drag &amp; drop receipt images here<br>
+        <span style="font-size:11px;color:#aaa">(JPG, PNG — multiple allowed)</span>
+      </div>
+      <input type="file" id="receiptFileInput" accept="image/*" multiple style="display:none" onchange="handleReceiptFiles(this.files)">
+      <div style="font-size:13px; margin-bottom:6px;">
+        Receipts attached: <strong id="receiptsCount">0</strong>
+      </div>
+      <div class="receipt-thumbs" id="receiptThumbs"></div>
+    </div>
+
+    <h2>Payment & Approval</h2>
+
+    <div class="form-group">
+      <label>Payment Method</label>
+      <select id="paymentMethod">
+        <option>Cash</option>
+        <option>Cheque</option>
+        <option>Transfer</option>
+      </select>
+    </div>
+
+    <div id="chequeWrapper" style="display:none;" class="form-group">
+      <label>Cheque No.</label>
+      <input type="text" id="chequeNo">
+    </div>
+
+    <div id="transferWrapper" style="display:none;" class="form-group">
+      <label>Transfer From</label>
+      <input type="text" id="transferFrom">
+    </div>
+
+    <div class="form-group">
+      <label>Requested By</label>
+      <input type="text" id="requestedBy">
+    </div>
+
+    <div class="form-group">
+      <label>Approved By</label>
+      <input type="text" id="approvedBy">
+    </div>
+
+    <div class="form-group">
+      <label>Finance Officer</label>
+      <input type="text" id="financeOfficer">
+    </div>
+
+    <div class="form-group">
+      <label>Approval Date</label>
+      <input type="date" id="approvalDate">
+    </div>
+
+    <div class="form-group">
+      <label>Remarks</label>
+      <textarea id="remarks" rows="3"></textarea>
+    </div>
+
+    <h2>Signatures (optional)</h2>
+    <div class="form-group">
+      <label>Applicant Signature</label>
+      <input type="file" id="applicantSignature" accept="image/*">
+    </div>
+    <div class="form-group">
+      <label>Approver Signature</label>
+      <input type="file" id="approverSignature" accept="image/*">
+    </div>
+    <div class="form-group">
+      <label>Finance Officer Signature</label>
+      <input type="file" id="financeSignature" accept="image/*">
+    </div>
+
+    <div class="btn-group">
+      <button class="btn-green submit-btn" onclick="submitToDatabase()">✔ Submit &amp; Save</button>
+      <button class="btn-gray print-btn" id="printBtn" onclick="doPrint()" disabled title="Please submit and save the form first">🔒 Print / Save PDF</button>
+    </div>
+  </div>
+
+  <!-- ===== PREVIEW PANEL ===== -->
+  <div class="preview-panel">
+
+    <div class="preview-header">
+      <div class="logo-area">
+        <img class="church-logo" src="data:image/png;base64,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" alt="The Sun Church Logo" style="">
+        <div>
+          <div class="company-name">THE SUN CHURCH</div>
+          <div class="tagline">...High Places</div>
+        </div>
+      </div>
+      <div class="doc-title">
+        <h1 id="previewDocType">OFFICE REQUISITION FORM</h1>
+        <div><span class="ref-badge" id="previewRefNumber">TSC-REQ-----</span></div>
+        <div class="ret-only" id="previewLinkedReqWrap" style="margin-top:5px;font-size:12px;color:#555;">
+          Links to Requisition: <strong id="previewLinkedReqRef" style="color:#000;"></strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-grid">
+      <div class="info-box"><strong>Date</strong><span id="previewDate"></span></div>
+      <div class="info-box"><strong>Department</strong><span id="previewDepartment"></span></div>
+      <div class="info-box"><strong>Project</strong><span id="previewProject"></span></div>
+      <div class="info-box"><strong>Office</strong><span id="previewOffice"></span></div>
+      <div class="info-box"><strong>Receiver / Applicant</strong><span id="previewReceiver"></span></div>
+      <div class="info-box"><strong>Designation</strong><span id="previewDesignation"></span></div>
+    </div>
+
+    <!-- Retirement: Purpose -->
+    <div class="info-box ret-only" id="previewPurposeBox" style="margin-bottom:15px;">
+      <strong>Purpose of Retirement</strong>
+      <span id="previewPurpose"></span>
+    </div>
+
+    <table class="preview-table">
+      <thead>
+        <tr>
+          <th style="width:40px">S/No</th>
+          <th>Description</th>
+          <th style="width:60px">Qty</th>
+          <th style="width:110px">Unit Price</th>
+          <th style="width:110px">Amount</th>
+        </tr>
+      </thead>
+      <tbody id="previewItems"></tbody>
+    </table>
+
+    <div class="totals-section">
+      <table>
+        <tr class="total-row">
+          <td>Grand Total</td>
+          <td style="text-align:right">₦<span id="grandTotal">0</span></td>
+        </tr>
+        <!-- Retirement totals -->
+        <tr class="ret-only" id="previewAdvanceRow">
+          <td>Advance Received</td>
+          <td style="text-align:right">₦<span id="previewAdvance">0</span></td>
+        </tr>
+        <tr class="ret-only balance-row" id="previewBalanceRow" style="display:none">
+          <td>Balance to Refund</td>
+          <td style="text-align:right">₦<span id="previewBalance">0</span></td>
+        </tr>
+        <tr class="ret-only owed-row" id="previewOwedRow" style="display:none">
+          <td>Amount Owed to Staff</td>
+          <td style="text-align:right">₦<span id="previewOwed">0</span></td>
+        </tr>
+      </table>
+    </div>
+
+    <!-- Retirement: Receipts -->
+    <div class="ret-only" id="previewReceiptsBox" style="margin-top:15px;font-size:13px;">
+      <strong>Receipts Attached: <span id="previewReceipts">0</span></strong>
+      <div class="receipt-print-grid" id="previewReceiptGrid"></div>
+    </div>
+
+    <div class="payment-extra" id="previewPaymentDetails">
+      <div id="previewChequeWrapper" style="display:none;"><strong>Cheque No:</strong> <span id="previewCheque"></span></div>
+      <div id="previewTransferWrapper" style="display:none;"><strong>Transfer From:</strong> <span id="previewTransfer"></span></div>
+    </div>
+
+    <div class="remarks-box">
+      <strong>Remarks:</strong>
+      <div id="previewRemarks" style="margin-top:8px;"></div>
+    </div>
+
+    <div style="margin-top:20px; font-size:13px;">
+      <strong>Payment Method:</strong> <span id="previewPaymentMethod"></span>
+    </div>
+    <div style="margin-top:10px; font-size:13px;">
+      <strong>Designation:</strong> <span id="previewDesignationBottom"></span>
+    </div>
+    <div style="margin-top:10px; font-size:13px;">
+      <strong>Approval Date:</strong> <span id="previewApprovalDate"></span>
+    </div>
+
+    <div class="signature-grid">
+      <div class="signature-box">
+        <img id="applicantSignaturePreview" class="signature-img">
+        <div class="signature-line"></div>
+        <strong>Requested By</strong>
+        <div id="previewRequestedBy"></div>
+      </div>
+      <div class="signature-box">
+        <img id="approverSignaturePreview" class="signature-img">
+        <div class="signature-line"></div>
+        <strong>Approved By</strong>
+        <div id="previewApprovedBy"></div>
+      </div>
+      <div class="signature-box">
+        <img id="financeSignaturePreview" class="signature-img">
+        <div class="signature-line"></div>
+        <strong>Finance Officer</strong>
+        <div id="previewFinanceOfficer"></div>
+      </div>
+    </div>
+
+    <div class="footer-note">
+      This document was generated electronically by THE SUN CHURCH requisition and retirement system.
+    </div>
+  </div>
+
+</div>
+
+<script>
+
+const WEBHOOK_URL = "https://default8ae0777985a045b1a11e79d90afdc6.c0.environment.api.powerplatform.com:443/powerautomate/automations/direct/workflows/55bb51239f2f414dadf19c7ae142f640/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=OolPpJ1Ix_7I4TpOQM62lPSDgIWvzHLCtLq2vvNmzNE";
+
+// ── Reference number management ──────────────────────────────
+let pendingRef = null; // holds { ref, key, counter } until submit succeeds
+
+function peekNextRef(type){
+  const key = type === 'REQ' ? 'tsc_req_counter' : 'tsc_ret_counter';
+  const next = parseInt(localStorage.getItem(key) || '0') + 1;
+  return { ref: 'TSC-' + type + '-' + String(next).padStart(4,'0'), key, counter: next };
+}
+
+function confirmRef(){
+  if(pendingRef){
+    localStorage.setItem(pendingRef.key, pendingRef.counter);
+    pendingRef = null;
+  }
+}
+
+function generatePreviewRef(){
+  const type = document.getElementById('docType').value;
+  pendingRef = peekNextRef(type);
+  document.getElementById('refNumber').value = pendingRef.ref;
+  document.getElementById('previewRefNumber').textContent = pendingRef.ref;
+}
+
+function onDocTypeChange(){
+  const type = document.getElementById('docType').value;
+  const isRet = type === 'RET';
+
+  // Show / hide retirement-only fields
+  document.querySelectorAll('.ret-only').forEach(el => {
+    el.style.display = isRet ? (el.tagName === 'TR' ? 'table-row' : 'block') : 'none';
+  });
+
+  // Update preview doc type label
+  document.getElementById('previewDocType').textContent =
+    isRet ? 'PURCHASE RETIREMENT FORM' : 'OFFICE REQUISITION FORM';
+
+  // Regenerate ref number for the new type
+  generatePreviewRef();
+  updatePreview();
+}
+
+// ── Row management ────────────────────────────────────────────
+function addRow(){
+  const tbody = document.querySelector('#inputTable tbody');
+  const row = document.createElement('tr');
+  row.innerHTML = `
+    <td><input type="text" class="desc"></td>
+    <td><input type="number" class="qty" value="1"></td>
+    <td><input type="number" class="price" value="0"></td>
+    <td class="action-column"><button class="btn-red" onclick="removeRow(this)">X</button></td>`;
+  tbody.appendChild(row);
+  attachListeners();
+  updatePreview();
+}
+
+function removeRow(button){
+  const rows = document.querySelectorAll('#inputTable tbody tr');
+  if(rows.length > 1){ button.closest('tr').remove(); updatePreview(); }
+}
+
+// ── Listeners ─────────────────────────────────────────────────
+function attachListeners(){
+  document.querySelectorAll('input:not([readonly]), textarea, select').forEach(el => {
+    el.removeEventListener('input', updatePreview);
+    el.addEventListener('input', updatePreview);
+    el.removeEventListener('change', updatePreview);
+    el.addEventListener('change', updatePreview);
+    el.removeEventListener('input', lockPrint);
+    el.addEventListener('input', lockPrint);
+  });
+}
+
+// ── Preview update ────────────────────────────────────────────
+function updatePreview(){
+  const type = document.getElementById('docType').value;
+  const isRet = type === 'RET';
+
+  document.getElementById('previewDate').innerText        = document.getElementById('date').value;
+  document.getElementById('previewProject').innerText     = document.getElementById('project').value;
+  document.getElementById('previewOffice').innerText      = document.getElementById('office').value;
+  document.getElementById('previewDepartment').innerText  = document.getElementById('department').value;
+  document.getElementById('previewReceiver').innerText    = document.getElementById('receiverName').value;
+  document.getElementById('previewDesignation').innerText = document.getElementById('designation').value;
+  document.getElementById('previewDesignationBottom').innerText = document.getElementById('designation').value;
+  document.getElementById('previewPaymentMethod').innerText = document.getElementById('paymentMethod').value;
+  document.getElementById('previewApprovalDate').innerText  = document.getElementById('approvalDate').value;
+  document.getElementById('previewRequestedBy').innerText   = document.getElementById('requestedBy').value;
+  document.getElementById('previewApprovedBy').innerText    = document.getElementById('approvedBy').value;
+  document.getElementById('previewFinanceOfficer').innerText= document.getElementById('financeOfficer').value;
+  document.getElementById('previewRemarks').innerText       = document.getElementById('remarks').value;
+
+  // Retirement fields
+  if(isRet){
+    document.getElementById('previewPurpose').innerText  = document.getElementById('purpose').value;
+    document.getElementById('previewReceipts').textContent = receipts.length;
+    const linkedRef = document.getElementById('linkedReqRef').value;
+    document.getElementById('previewLinkedReqRef').textContent = linkedRef || '—';
+  }
+
+  // Payment details
+  const paymentMethod = document.getElementById('paymentMethod').value;
+  document.getElementById('chequeWrapper').style.display   = paymentMethod === 'Cheque' ? 'block' : 'none';
+  document.getElementById('transferWrapper').style.display = paymentMethod === 'Transfer' ? 'block' : 'none';
+  document.getElementById('previewPaymentDetails').style.display = paymentMethod === 'Cash' ? 'none' : 'flex';
+  document.getElementById('previewChequeWrapper').style.display  = paymentMethod === 'Cheque' ? 'block' : 'none';
+  document.getElementById('previewTransferWrapper').style.display= paymentMethod === 'Transfer' ? 'block' : 'none';
+  document.getElementById('previewCheque').innerText   = document.getElementById('chequeNo').value;
+  document.getElementById('previewTransfer').innerText = document.getElementById('transferFrom').value;
+
+  // Items
+  const previewItems = document.getElementById('previewItems');
+  previewItems.innerHTML = '';
+  let grandTotal = 0;
+
+  document.querySelectorAll('#inputTable tbody tr').forEach((row, index) => {
+    const desc  = row.querySelector('.desc').value;
+    const qty   = parseFloat(row.querySelector('.qty').value) || 0;
+    const price = parseFloat(row.querySelector('.price').value) || 0;
+    const total = qty * price;
+    grandTotal += total;
+    previewItems.innerHTML += `
+      <tr>
+        <td>${index + 1}</td>
+        <td>${desc}</td>
+        <td>${qty}</td>
+        <td>₦${price.toLocaleString()}</td>
+        <td>₦${total.toLocaleString()}</td>
+      </tr>`;
+  });
+
+  document.getElementById('grandTotal').innerText = grandTotal.toLocaleString();
+
+  // Retirement balance calculations
+  if(isRet){
+    const advance = parseFloat(document.getElementById('advanceReceived').value) || 0;
+    document.getElementById('previewAdvance').innerText = advance.toLocaleString();
+
+    const diff = advance - grandTotal;
+    if(diff > 0){
+      // Staff has leftover — refund to church
+      document.getElementById('previewBalanceRow').style.display = 'table-row';
+      document.getElementById('previewOwedRow').style.display = 'none';
+      document.getElementById('previewBalance').innerText = diff.toLocaleString();
+    } else if(diff < 0){
+      // Church owes staff more
+      document.getElementById('previewOwedRow').style.display = 'table-row';
+      document.getElementById('previewBalanceRow').style.display = 'none';
+      document.getElementById('previewOwed').innerText = Math.abs(diff).toLocaleString();
+    } else {
+      document.getElementById('previewBalanceRow').style.display = 'none';
+      document.getElementById('previewOwedRow').style.display = 'none';
+    }
+  }
+}
+
+// ── Signature preview ─────────────────────────────────────────
+function previewSignature(inputId, previewId){
+  document.getElementById(inputId).addEventListener('change', function(){
+    if(this.files[0]){
+      const reader = new FileReader();
+      reader.onload = e => { document.getElementById(previewId).src = e.target.result; };
+      reader.readAsDataURL(this.files[0]);
+    }
+  });
+}
+previewSignature('applicantSignature','applicantSignaturePreview');
+previewSignature('approverSignature','approverSignaturePreview');
+previewSignature('financeSignature','financeSignaturePreview');
+
+// ── Print lock ────────────────────────────────────────────────
+let formSubmitted = false;
+
+function lockPrint(){
+  formSubmitted = false;
+  const btn = document.getElementById('printBtn');
+  btn.disabled = true;
+  btn.title = 'Please submit and save the form first';
+  btn.textContent = '🔒 Print / Save PDF';
+}
+
+function unlockPrint(){
+  formSubmitted = true;
+  const btn = document.getElementById('printBtn');
+  btn.disabled = false;
+  btn.title = 'Print or save as PDF';
+  btn.textContent = '🖨️ Print / Save PDF';
+}
+
+function doPrint(){
+  if(!formSubmitted){ alert('Please click "Submit & Save" before printing.'); return; }
+  window.print();
+}
+
+// ── Submit ────────────────────────────────────────────────────
+async function submitToDatabase(){
+  const items = [];
+  document.querySelectorAll('#inputTable tbody tr').forEach(row => {
+    const desc  = row.querySelector('.desc').value;
+    const qty   = parseFloat(row.querySelector('.qty').value) || 0;
+    const price = parseFloat(row.querySelector('.price').value) || 0;
+    if(desc){ items.push({ Description:desc, Quantity:qty, Unit_Price:price, Total:qty*price }); }
+  });
+
+  const type  = document.getElementById('docType').value;
+  const isRet = type === 'RET';
+
+  const payload = {
+    Reference_Number  : document.getElementById('refNumber').value,
+    Document_Type     : document.getElementById('docType').value === 'REQ' ? 'OFFICE REQUISITION FORM' : 'PURCHASE RETIREMENT FORM',
+    Date              : document.getElementById('date').value,
+    Project           : document.getElementById('project').value,
+    Office            : document.getElementById('office').value,
+    Department        : document.getElementById('department').value,
+    Receiver_Name     : document.getElementById('receiverName').value,
+    Designation       : document.getElementById('designation').value,
+    Requested_By      : document.getElementById('requestedBy').value,
+    Approved_By       : document.getElementById('approvedBy').value,
+    Finance_Officer   : document.getElementById('financeOfficer').value,
+    Approval_Date     : document.getElementById('approvalDate').value,
+    Payment_Method    : document.getElementById('paymentMethod').value,
+    Cheque_No         : document.getElementById('chequeNo').value,
+    Transfer_From     : document.getElementById('transferFrom').value,
+    Remarks           : document.getElementById('remarks').value,
+    Grand_Total       : document.getElementById('grandTotal').innerText,
+    Items             : items
+  };
+
+  if(isRet){
+    const advance    = parseFloat(document.getElementById('advanceReceived').value) || 0;
+    const grandTotal = parseFloat(document.getElementById('grandTotal').innerText.replace(/,/g,'')) || 0;
+    payload.Purpose            = document.getElementById('purpose').value;
+    payload.Linked_Requisition = document.getElementById('linkedReqRef').value;
+    payload.Advance_Received   = advance;
+    payload.Receipts_Count   = receipts.length;
+    payload.Receipts         = receipts.map((r,i) => ({ index: i+1, name: r.name, data: r.dataUrl }));
+    payload.Balance          = advance - grandTotal;
+  }
+
+  try{
+    const response = await fetch(WEBHOOK_URL, {
+      method : 'POST',
+      headers: { 'Content-Type':'application/json' },
+      body   : JSON.stringify(payload)
+    });
+
+    if(response.ok || response.status === 202){
+      confirmRef(); // ✅ lock in this reference number
+      alert('Form submitted successfully!\nReference: ' + document.getElementById('refNumber').value);
+      unlockPrint();
+    } else {
+      alert('Submission failed (status ' + response.status + '). Please try again.');
+      lockPrint();
+    }
+  } catch(error){
+    console.error(error);
+    alert('Network error. Please check your connection and try again.');
+    lockPrint();
+  }
+}
+
+// ── Receipt management ────────────────────────────────────────
+let receipts = []; // array of { name, dataUrl }
+
+function compressImage(file, maxW, maxH, quality){
+  return new Promise(resolve => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = new Image();
+      img.onload = () => {
+        let w = img.width, h = img.height;
+        if(w > maxW){ h = Math.round(h * maxW / w); w = maxW; }
+        if(h > maxH){ w = Math.round(w * maxH / h); h = maxH; }
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function handleReceiptFiles(files){
+  for(const file of Array.from(files)){
+    if(!file.type.startsWith('image/')) continue;
+    const dataUrl = await compressImage(file, 800, 800, 0.7);
+    receipts.push({ name: file.name, dataUrl });
+  }
+  renderReceiptThumbs();
+  updatePreview();
+  lockPrint();
+}
+
+function removeReceipt(index){
+  receipts.splice(index, 1);
+  renderReceiptThumbs();
+  updatePreview();
+  lockPrint();
+}
+
+function renderReceiptThumbs(){
+  const container = document.getElementById('receiptThumbs');
+  document.getElementById('receiptsCount').textContent = receipts.length;
+  container.innerHTML = '';
+  receipts.forEach((r, i) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'receipt-thumb-wrap';
+    wrap.innerHTML = `
+      <img src="${r.dataUrl}" title="${r.name}">
+      <button class="remove-receipt" onclick="removeReceipt(${i})" title="Remove">✕</button>`;
+    container.appendChild(wrap);
+  });
+  // Update preview grid
+  const grid = document.getElementById('previewReceiptGrid');
+  if(grid){
+    grid.innerHTML = '';
+    receipts.forEach(r => {
+      const img = document.createElement('img');
+      img.src = r.dataUrl;
+      img.title = r.name;
+      grid.appendChild(img);
+    });
+  }
+  document.getElementById('previewReceipts').textContent = receipts.length;
+}
+
+// Drag and drop
+document.addEventListener('DOMContentLoaded', () => {
+  const zone = document.getElementById('receiptDropZone');
+  if(!zone) return;
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('dragover'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault();
+    zone.classList.remove('dragover');
+    handleReceiptFiles(e.dataTransfer.files);
+  });
+});
+
+// ── Init ──────────────────────────────────────────────────────
+generatePreviewRef();
+attachListeners();
+updatePreview();
+
+</script>
+</body>
+</html>
