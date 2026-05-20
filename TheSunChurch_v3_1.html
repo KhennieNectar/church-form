@@ -383,19 +383,16 @@
 const WEBHOOK_URL = "https://default8ae0777985a045b1a11e79d90afdc6.c0.environment.api.powerplatform.com:443/powerautomate/automations/direct/workflows/55bb51239f2f414dadf19c7ae142f640/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=OolPpJ1Ix_7I4TpOQM62lPSDgIWvzHLCtLq2vvNmzNE";
 
 // ── Reference number management ──────────────────────────────
-let pendingRef = null; // holds { ref, key, counter } until submit succeeds
+let pendingRef = null;
 
 function peekNextRef(type){
-  const key = type === 'REQ' ? 'tsc_req_counter' : 'tsc_ret_counter';
-  const next = parseInt(localStorage.getItem(key) || '0') + 1;
-  return { ref: 'TSC-' + type + '-' + String(next).padStart(4,'0'), key, counter: next };
+  const rand = String(Math.floor(1000 + Math.random() * 9000));
+  const ref = 'TSC-' + type + '-' + rand;
+  return { ref, key: null, counter: null };
 }
 
 function confirmRef(){
-  if(pendingRef){
-    localStorage.setItem(pendingRef.key, pendingRef.counter);
-    pendingRef = null;
-  }
+  pendingRef = null;
 }
 
 function generatePreviewRef(){
